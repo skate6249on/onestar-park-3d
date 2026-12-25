@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no"
+    />
+    <meta name="theme-color" content="#07080b" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta
+      name="description"
+      content="원스타파크 3D 리얼리티 뷰 — 이천 실내 스케이트파크를 카메라와 날씨로 살펴보는 모바일 3D 뷰"
+    />
+    <title>원스타파크 3D 리얼리티 뷰</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <script type="module" crossorigin src="./assets/index-CWN8c2hT.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CaNJRWvd.css">
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="scene" aria-label="원스타파크 3D 장면"></canvas>
+      <div id="label-layer" class="label-layer"></div>
+
+      <div id="loader" class="loader">
+        <div class="loader-card">
+          <div class="loader-mark">ONESTAR</div>
+          <p>3D 파크를 준비하는 중</p>
+        </div>
+      </div>
+
+      <header class="top-hud">
+        <div class="brand">
+          <div class="brand-kicker">이천 · 실내 스케이트파크</div>
+          <h1>원스타파크 3D 리얼리티 뷰</h1>
+        </div>
+        <div class="top-chips">
+          <button id="demo-pill" class="pill demo-pill" type="button" aria-pressed="true">
+            데모 시뮬레이션
+          </button>
+          <div id="weather-chip" class="chip weather-chip" data-state="loading">
+            날씨 불러오는 중
+          </div>
+        </div>
+      </header>
+
+      <section class="status-row" aria-live="polite">
+        <div id="occupancy-chip" class="chip">데모 인원 0명</div>
+        <div id="camera-chip" class="chip">카메라 미연결</div>
+        <div id="detect-chip" class="chip">감지 대기</div>
+      </section>
+
+      <nav class="view-bar" aria-label="시점 전환">
+        <button class="view-btn active" data-view="overview" type="button">전체 3D</button>
+        <button class="view-btn" data-view="top" type="button">위에서 보기</button>
+        <button class="view-btn" data-view="cam1" type="button">1번 카메라</button>
+        <button class="view-btn" data-view="cam2" type="button">2번 카메라</button>
+      </nav>
+
+      <section class="control-dock">
+        <div class="light-card">
+          <div class="light-head">
+            <span>파크 조명</span>
+            <button id="lights-toggle" class="switch" type="button" aria-pressed="true">ON</button>
+          </div>
+          <label class="slider-row">
+            밝기
+            <input id="lights-brightness" type="range" min="10" max="100" value="78" />
+          </label>
+          <div class="mood-row" role="group" aria-label="조명 분위기">
+            <button class="mood-btn" data-mood="cool" type="button">쿨</button>
+            <button class="mood-btn active" data-mood="neutral" type="button">뉴트럴</button>
+            <button class="mood-btn" data-mood="warm" type="button">웜</button>
+          </div>
+        </div>
+        <button id="settings-open" class="settings-btn" type="button">카메라 연동</button>
+      </section>
+
+      <aside id="settings-drawer" class="drawer" hidden>
+        <div class="drawer-backdrop" data-close-settings></div>
+        <div class="drawer-panel" role="dialog" aria-labelledby="settings-title">
+          <div class="drawer-head">
+            <div>
+              <div class="brand-kicker">로컬 게이트웨이</div>
+              <h2 id="settings-title">카메라 연동</h2>
+            </div>
+            <button class="icon-btn" type="button" data-close-settings aria-label="닫기">닫기</button>
+          </div>
+
+          <p class="drawer-lead">
+            Xiaomi Home 카메라를 go2rtc로 연결하거나, 테스트용 사진·영상·휴대폰 카메라로 바로 감지를 확인할 수 있습니다.
+            이 페이지는 로그인 없이 동작하며 설정은 이 기기에만 저장됩니다.
+          </p>
+
+          <label class="field">
+            go2rtc 서버 URL
+            <input id="go2rtc-url" type="url" placeholder="http://192.168.0.10:1984 또는 HTTPS 터널" />
+          </label>
+          <div class="field-grid">
+            <label class="field">
+              1번 스트림 이름
+              <input id="cam1-src" type="text" value="cam1" />
+            </label>
+            <label class="field">
+              2번 스트림 이름
+              <input id="cam2-src" type="text" value="cam2" />
+            </label>
+          </div>
+          <label class="field">
+            재생 방식
+            <select id="playback-mode">
+              <option value="jpeg">JPEG 스냅샷 폴링 (모바일 권장)</option>
+              <option value="mjpeg">MJPEG 스트림</option>
+              <option value="webrtc">WebRTC</option>
+            </select>
+          </label>
+          <div class="drawer-actions">
+            <button id="connect-go2rtc" class="primary-btn" type="button">go2rtc 연결</button>
+            <button id="disconnect-go2rtc" class="ghost-btn" type="button">연결 해제</button>
+          </div>
+          <p id="connect-status" class="hint">아직 라이브 카메라가 연결되지 않았습니다.</p>
+
+          <div class="cam-slots">
+            <article class="cam-slot" data-slot="cam1">
+              <header>
+                <h3>1번 카메라</h3>
+                <span class="slot-state">대기</span>
+              </header>
+              <div class="preview-wrap">
+                <canvas class="preview-canvas" width="640" height="360"></canvas>
+              </div>
+              <div class="slot-actions">
+                <label class="file-btn">
+                  사진/영상 테스트
+                  <input class="file-input" type="file" accept="image/*,video/*" hidden />
+                </label>
+                <button class="ghost-btn phone-btn" type="button">폰 카메라</button>
+                <button class="ghost-btn calib-btn" type="button">4점 보정</button>
+              </div>
+            </article>
+
+            <article class="cam-slot" data-slot="cam2">
+              <header>
+                <h3>2번 카메라</h3>
+                <span class="slot-state">대기</span>
+              </header>
+              <div class="preview-wrap">
+                <canvas class="preview-canvas" width="640" height="360"></canvas>
+              </div>
+              <div class="slot-actions">
+                <label class="file-btn">
+                  사진/영상 테스트
+                  <input class="file-input" type="file" accept="image/*,video/*" hidden />
+                </label>
+                <button class="ghost-btn phone-btn" type="button">폰 카메라</button>
+                <button class="ghost-btn calib-btn" type="button">4점 보정</button>
+              </div>
+            </article>
+          </div>
+
+          <section id="calib-panel" class="calib-panel" hidden>
+            <div class="calib-head">
+              <h3 id="calib-title">바닥 4점 보정</h3>
+              <button id="calib-close" class="ghost-btn" type="button">보정 닫기</button>
+            </div>
+            <p class="hint">
+              카메라 화면의 네 점을 실제 바닥의 같은 지점에 맞춰 주세요. 점을 끌어 옮긴 뒤 저장하면 감지된 발 위치가 3D 바닥에 올라갑니다.
+            </p>
+            <div class="calib-grid">
+              <div>
+                <div class="mini-label">카메라 화면</div>
+                <canvas id="calib-image" width="640" height="360"></canvas>
+              </div>
+              <div>
+                <div class="mini-label">파크 바닥 평면도</div>
+                <canvas id="calib-floor" width="640" height="420"></canvas>
+              </div>
+            </div>
+            <div class="drawer-actions">
+              <button id="calib-reset" class="ghost-btn" type="button">기본값</button>
+              <button id="calib-save" class="primary-btn" type="button">보정 저장</button>
+            </div>
+          </section>
+
+          <label class="field">
+            Home Assistant / Webhook URL (선택)
+            <input id="ha-webhook" type="url" placeholder="https://homeassistant.local/api/webhook/..." />
+          </label>
+          <p class="hint">
+            조명 스위치를 바꾸면 이 주소로 JSON을 보냅니다. 비워 두면 3D 장면 조명만 바뀝니다.
+            HTTPS 페이지에서는 HTTP go2rtc 주소가 브라우저에 의해 차단될 수 있으니 HTTPS 터널을 사용해 주세요.
+          </p>
+        </div>
+      </aside>
+    </div>
+  </body>
+</html>
